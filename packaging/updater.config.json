@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "appId": "io.github.suntuttle.barecapture",
+  "repository": "suntuttle/BareCapture",
+  "installDir": "../App",
+  "manifestAsset": "update-manifest.json",
+  "publicKeys": [
+    "IwMNwlsw+QRqdMfEQGQdTqd/OO8Wfqdz9y5SeAsyKB8="
+  ],
+  "tokenEnv": "BARECAPTURE_GITHUB_TOKEN",
+  "preserve": [
+    "data",
+    "settings",
+    "logs",
+    "cache"
+  ],
+  "processes": [
+    "CaptureTool.exe"
+  ],
+  "restart": [
+    "CaptureTool.exe",
+    "--updater-managed"
+  ],
+  "healthCheckSeconds": 3,
+  "maxDownloadBytes": 268435456,
+  "maxExtractBytes": 536870912,
+  "maxFiles": 2000,
+  "selfUpdate": {
+    "appId": "io.github.suntuttle.universal-updater",
+    "repository": "suntuttle/UniversalUpdater",
+    "installDir": ".",
+    "publicKeys": [
+      "nSPwJA3wNu+iHdyaCjZkvGRHgnPdkNIABHPFt9tg6KI="
+    ]
+  }
+}
