@@ -13,6 +13,23 @@ public static class SelfTests
         void Assert(bool value,string name){if(!value)throw new Exception(name);tests++;report.AppendLine("PASS "+name);}
         try
         {
+            string testPath=@"Software\BareCaptureTests-"+Guid.NewGuid().ToString("N");
+            var user=Microsoft.Win32.Registry.CurrentUser;
+            try
+            {
+                using var root=user.CreateSubKey(testPath);
+                using var approval=root.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run");
+                StartupRegistration.Save(root,true,"test --tray",()=>{});
+                approval.SetValue("BareCapture",new byte[]{1,0,0,0,1,0,0,0,0,0,0,0});
+                Assert(!StartupRegistration.Enabled(root),"Windows disabled startup overrides saved preference");
+                try{StartupRegistration.Save(root,true,"test --tray",()=>throw new IOException());}catch(IOException){}
+                Assert(!StartupRegistration.Enabled(root),"failed save restores Windows preference");
+                StartupRegistration.Save(root,true,"test --tray",()=>{});
+                Assert(StartupRegistration.Enabled(root),"explicit enable clears disabled startup");
+                StartupRegistration.Save(root,false,"test --tray",()=>{});
+                Assert(!StartupRegistration.Enabled(root),"disable removes startup command");
+            }
+            finally{user.DeleteSubKeyTree(testPath,false);}
             Assert(AppIcon.Source() is BitmapSource,"embedded application icon loads");
             var black=BitmapSource.Create(20,20,96,96,PixelFormats.Bgr32,null,new byte[20*20*4],20*4);
             var overlay=new OverlaySurface(dc=>OverlaySurface.DrawBackdrop(dc,black,new Rect(0,0,20,20),new Rect(5,5,10,10))){Width=20,Height=20};
@@ -87,7 +104,7 @@ public static class SelfTests
                 // Only the unique test-created directory is removed; never an application data directory.
                 if(Directory.Exists(testRoot)&&Path.GetFileName(testRoot).StartsWith("BareCapture-tests-",StringComparison.Ordinal))Directory.Delete(testRoot,true);
             }
-            report.AppendLine("Synthetic tests only: no screen capture, keyboard/mouse injection, registry writes or clipboard modification.");
+            report.AppendLine("Synthetic tests only: no screen capture, keyboard/mouse injection, changes to real startup entries or clipboard modification.");
             report.AppendLine($"{tests} checks passed.");File.WriteAllText("test-results.txt",report.ToString());return 0;
         }
         catch(Exception ex){report.AppendLine("FAIL "+ex);File.WriteAllText("test-results.txt",report.ToString());return 1;}

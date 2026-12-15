@@ -1,10 +1,10 @@
-# 담백캡처 v.1.1.0
+# 담백캡처 v.1.1.1
 
 가볍고 담백한 Windows x64 캡처·편집 프로그램입니다. C#/.NET 8 WPF로 만들었으며 광고·로그인·분석 기능이 없습니다. 일반 실행과 캡처는 오프라인으로 동작하고, 사용자가 업데이트를 요청할 때만 GitHub Releases에 연결합니다.
 
 ## 다운로드와 실행
 
-[최신 릴리스](https://github.com/suntuttle/BareCapture/releases/latest)의 **BareCapture-1.1.0-win-x64.zip**을 사용자 전용 로컬 폴더에 전체 해제한 후 **실행.cmd**를 실행하세요. .NET 및 Python을 따로 설치할 필요가 없습니다. App/Updater/Launcher 폴더를 함께 유지해야 합니다.
+[최신 릴리스](https://github.com/suntuttle/BareCapture/releases/latest)의 **BareCapture-1.1.1-win-x64.zip**을 사용자 전용 로컬 폴더에 전체 해제한 후 **실행.cmd**를 실행하세요. .NET 및 Python을 따로 설치할 필요가 없습니다. App/Updater/Launcher 폴더를 함께 유지해야 합니다.
 
 구버전 1.0.x 사용자는 기존 앱을 종료한 뒤 새 패키지로 전환하세요. `%LOCALAPPDATA%/BareCapture`의 기존 설정을 그대로 사용합니다. 바탕화면·시작 메뉴 바로가기는 패키지의 Install-Shortcuts.ps1로 만들 수 있습니다.
 

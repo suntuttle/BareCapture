@@ -120,16 +120,55 @@ public sealed class Hotkeys : IDisposable
 }
 public static class StartupRegistration
 {
-    public static void Apply(bool enabled)
+    const string Run=@"Software\Microsoft\Windows\CurrentVersion\Run";
+    const string Approval=@"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+    const string Name="BareCapture";
+    static string Command=>"\""+UpdateIntegration.Host+"\" --tray";
+
+    internal static bool Enabled(Microsoft.Win32.RegistryKey root)
     {
-        using var key=Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
-        if(enabled)
+        using var run=root.OpenSubKey(Run);
+        if(run?.GetValue(Name) is not string command || string.IsNullOrWhiteSpace(command))return false;
+        using var approval=root.OpenSubKey(Approval);
+        return approval?.GetValue(Name) is not byte[] state || state.Length==0 || state[0] is 0 or 2 or 6;
+    }
+
+    // Migrate older launcher paths without overriding a Windows startup preference.
+    public static void RefreshPath()
+    {
+        using var run=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Run,true);
+        if(run?.GetValue(Name) is string old && old!=Command && File.Exists(UpdateIntegration.Host))
+            run.SetValue(Name,Command);
+    }
+
+    internal static void Save(Microsoft.Win32.RegistryKey root,bool enabled,string command,Action saveSettings)
+    {
+        using var run=root.CreateSubKey(Run);
+        using var approval=root.CreateSubKey(Approval);
+        var oldCommand=run.GetValue(Name);
+        var oldState=approval.GetValue(Name);
+        try
         {
-            string executable=Environment.ProcessPath??throw new InvalidOperationException("실행 파일 경로를 찾지 못했습니다.");
-            if(Path.GetFileNameWithoutExtension(executable).Equals("dotnet",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("Windows 자동 시작은 배포용 EXE에서 설정해 주세요.");
-            if(!File.Exists(UpdateIntegration.Host))throw new FileNotFoundException("배포용 실행 런처가 없습니다.");
-            key.SetValue("BareCapture","\""+UpdateIntegration.Host+"\" --tray");
+            if(enabled)
+            {
+                run.SetValue(Name,command);
+                approval.SetValue(Name,new byte[12]{2,0,0,0,0,0,0,0,0,0,0,0});
+            }
+            else run.DeleteValue(Name,false);
+            if(Enabled(root)!=enabled)throw new IOException("Windows 시작프로그램 설정을 확인할 수 없습니다.");
+            saveSettings();
         }
-        else key.DeleteValue("BareCapture",false);
+        catch
+        {
+            if(oldCommand==null)run.DeleteValue(Name,false);else run.SetValue(Name,oldCommand);
+            if(oldState==null)approval.DeleteValue(Name,false);else approval.SetValue(Name,oldState);
+            throw;
+        }
+    }
+
+    public static void Apply(bool enabled,Action saveSettings)
+    {
+        if(enabled && !File.Exists(UpdateIntegration.Host))throw new FileNotFoundException("배포용 실행 런처가 없습니다.");
+        Save(Microsoft.Win32.Registry.CurrentUser,enabled,Command,saveSettings);
     }
 }

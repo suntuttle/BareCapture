@@ -14,7 +14,10 @@ public sealed class SettingsWindow : Window
     {
         Title=Ui.Title+" · 환경설정";Icon=AppIcon.Source();Width=700;Height=610;MinWidth=650;MinHeight=550;WindowStartupLocation=WindowStartupLocation.CenterScreen;
         Style=Application.Current?.TryFindResource(typeof(Window)) as Style;
-        var s=app.Settings.Clone();var root=new DockPanel{Margin=new Thickness(18)};Content=root;
+        var s=app.Settings.Clone();
+        bool startupAtOpen=StartupRegistration.Enabled(Microsoft.Win32.Registry.CurrentUser);
+        s.StartWithWindows=startupAtOpen;
+        var root=new DockPanel{Margin=new Thickness(18)};Content=root;
         var heading=new StackPanel{Margin=new Thickness(4,0,0,20)};heading.Children.Add(new TextBlock{Text="환경설정",FontSize=20,FontWeight=FontWeights.SemiBold});heading.Children.Add(new TextBlock{Text="캡처부터 저장까지, 내 작업에 맞게.",Foreground=Ui.Muted,Margin=new Thickness(0,5,0,0)});DockPanel.SetDock(heading,Dock.Top);root.Children.Add(heading);
         var footer=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,14,0,0)};DockPanel.SetDock(footer,Dock.Bottom);root.Children.Add(footer);
         TextBox? guideInput=null;
@@ -23,7 +26,7 @@ public sealed class SettingsWindow : Window
             try{if(guideInput==null||string.IsNullOrWhiteSpace(guideInput.Text))throw new FormatException();ColorConverter.ConvertFromString(guideInput.Text);s.GuideColor=guideInput.Text;}catch{MessageBox.Show(this,"십자선 색상을 #FF0000 같은 형식으로 입력해 주세요.");return;}
             if(!Path.IsPathFullyQualified(s.SavePath)){MessageBox.Show(this,"저장 위치에 전체 폴더 경로를 입력해 주세요.");return;}
             if(!s.OpenEditor&&!s.CopyAfterCapture&&!s.AutoSave){MessageBox.Show(this,"결과창, 클립보드 복사, 자동 저장 중 하나 이상을 선택해 주세요.");return;}
-            if(app.ApplySettings(s))Close();
+            if(app.ApplySettings(s,s.StartWithWindows!=startupAtOpen))Close();
         })));
         footer.Children.Add(Ui.Button("취소",Close));
         var navigation=new ListBox{Width=135,Margin=new Thickness(0,0,18,0)};DockPanel.SetDock(navigation,Dock.Left);root.Children.Add(navigation);

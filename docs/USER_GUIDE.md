@@ -1,8 +1,8 @@
-# 담백캡처 v.1.1.0
+# 담백캡처 v.1.1.1
 
 ## 처음 설치하고 실행하기
 
-1. GitHub Releases의 `BareCapture-1.1.0-win-x64.zip`을 다운로드합니다.
+1. GitHub Releases의 `BareCapture-1.1.1-win-x64.zip`을 다운로드합니다.
 2. 사용자 전용 로컬 폴더(예: `%LOCALAPPDATA%/Programs/BareCapture`)에 **전체 압축을 해제**합니다. OneDrive 동기화·네트워크 공유·관리자 전용 폴더를 피하세요.
 3. `실행.cmd` 또는 `Launcher/BareCaptureLauncher.exe`를 실행합니다. .NET·Python 설치가 필요하지 않습니다.
 4. 원하면 `Install-Shortcuts.ps1`을 실행하여 바탕화면·시작 메뉴 바로가기를 만듭니다. 두 바로가기 모두 공통 업데이터가 관리하는 실행 진입점으로 연결됩니다.
@@ -30,3 +30,7 @@
 설정·최근 캡처·로그는 `%LOCALAPPDATA%/BareCapture`에 저장됩니다. 업데이트 패키지에는 포함하지 않습니다. 별도 저장한 PNG도 변경하지 않습니다. 기본 종료 정책에 따른 최근 캡처 삭제는 업데이트 파일 교체와 별개인 앱의 기존 설정입니다. 최근 캡처 보존을 원하면 종료 시 삭제 옵션을 끄세요.
 
 이 프로젝트는 UniversalUpdater 공식 배포 EXE를 재사용하며 별도 업데이터 엔진을 개발하지 않습니다.
+
+## Windows 자동 실행
+
+환경설정에서 **Windows 시작 시 자동 실행 (트레이)**을 켜고 저장하면 Windows 시작프로그램도 활성화됩니다. Windows에서 직접 끈 경우 환경설정을 다시 열면 꺼진 상태로 표시됩니다. 로그인 후 트레이 아이콘을 두 번 클릭하면 실행창이 열립니다.

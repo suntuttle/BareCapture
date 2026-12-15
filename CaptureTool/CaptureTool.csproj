@@ -4,7 +4,7 @@
     <UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms><Nullable>enable</Nullable><ImplicitUsings>disable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets/BareCapture.ico</ApplicationIcon>
-    <Version>1.1.0</Version><Product>담백캡처</Product><Description>Windows 영역 캡처 및 이미지 편집</Description>
+    <Version>1.1.1</Version><Product>담백캡처</Product><Description>Windows 영역 캡처 및 이미지 편집</Description>
   </PropertyGroup>
   <ItemGroup><EmbeddedResource Include="Assets/BareCapture.ico" /></ItemGroup>
 </Project>

@@ -62,12 +62,12 @@ public sealed class AppController : IDisposable
         Menu("업데이트 확인",RequestUpdate);
         tray.DoubleClick+=(_,_)=>ShowLauncher();
         hotkeys=new(Capture);RegisterHotkeys();if(!trayOnly)launcher.Show();
-        if(Settings.StartWithWindows)Safe(()=>StartupRegistration.Apply(true));
+        if(Settings.StartWithWindows)Safe(StartupRegistration.RefreshPath);
         if(Settings.CaptureOnLaunch&&!trayOnly)Application.Current.Dispatcher.BeginInvoke(()=>Capture(0));
     }
     public void Safe(Action action){try{action();}catch(Exception ex){Program.Log(ex);MessageBox.Show("작업에 실패했습니다. 저장 위치, 파일 접근 권한 또는 클립보드를 확인해 주세요.","담백캡처",MessageBoxButton.OK,MessageBoxImage.Warning);}}
     public void RegisterHotkeys(){var failures=hotkeys.Register(Settings);if(failures.Count>0)MessageBox.Show("이 단축키는 다른 프로그램에서 사용 중입니다: "+string.Join(", ",failures.Select(i=>new[]{"직접지정","1:1","전체화면"}[i]))+"\n환경설정에서 변경해 주세요.","단축키 등록 실패");}
-    public bool ApplySettings(AppSettings next)
+    public bool ApplySettings(AppSettings next,bool startupChanged)
     {
         next.Normalize();
         if(Enumerable.Range(0,3).Select(i=>(next.Keys[i],next.Modifiers[i])).Distinct().Count()!=3){MessageBox.Show("각 캡처 기능에 서로 다른 단축키를 지정해 주세요.");return false;}
@@ -75,10 +75,11 @@ public sealed class AppController : IDisposable
         if(failed.Count>0){hotkeys.Register(Settings);MessageBox.Show("이 단축키는 다른 프로그램에서 사용 중입니다. 기존 설정을 유지합니다.");return false;}
         try
         {
-            if(next.StartWithWindows!=Settings.StartWithWindows)StartupRegistration.Apply(next.StartWithWindows);
-            next.Save();Settings=next;Safe(()=>History.Trim(next.HistoryLimit));launcher.Topmost=next.Topmost;foreach(var editor in Editors)editor.RefreshHistory();return true;
+            if(startupChanged)StartupRegistration.Apply(next.StartWithWindows,next.Save);
+            else next.Save();
+            Settings=next;Safe(()=>History.Trim(next.HistoryLimit));launcher.Topmost=next.Topmost;foreach(var editor in Editors)editor.RefreshHistory();return true;
         }
-        catch { hotkeys.Register(Settings);if(next.StartWithWindows!=Settings.StartWithWindows)try{StartupRegistration.Apply(Settings.StartWithWindows);}catch{}throw; }
+        catch { hotkeys.Register(Settings);throw; }
     }
     public async void Capture(int mode)
     {
