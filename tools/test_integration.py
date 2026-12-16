@@ -86,7 +86,7 @@ def main():
             unavailable=dict(configuration,repository='suntuttle/BareCapture-integration-missing-repository')
             config_path.write_text(json.dumps(unavailable));(app/'probe.ready').unlink(missing_ok=True)
             try:
-                fallback=subprocess.run([str(product/'Launcher/BareCaptureLauncher.exe'),'--headless','--update'],env=dict(os.environ,BARECAPTURE_PROBE_SECONDS='1'),timeout=60,creationflags=subprocess.CREATE_NO_WINDOW)
+                fallback=subprocess.run([str(product/'담백캡처.exe'),'--headless','--update'],env=dict(os.environ,BARECAPTURE_PROBE_SECONDS='1'),timeout=60,creationflags=subprocess.CREATE_NO_WINDOW)
                 record('failed update check runs existing app but preserves failure exit code',fallback.returncode==1 and (app/'probe.ready').read_text()==VERSION)
             finally:config_path.write_text(json.dumps(configuration))
             checked=cli('check');record('official EXE downloads and verifies real GitHub signed manifest',json.loads(checked.stdout)['version']==VERSION)

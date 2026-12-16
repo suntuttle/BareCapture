@@ -30,6 +30,9 @@ public static class SelfTests
                 Assert(!StartupRegistration.Enabled(root),"disable removes startup command");
             }
             finally{user.DeleteSubKeyTree(testPath,false);}
+            Assert(!UpdateIntegration.IsNewer("1.1.2","1.1.2"),"same version stays open");
+            Assert(!UpdateIntegration.IsNewer("1.1.2","1.1.1"),"older release ignored");
+            Assert(UpdateIntegration.IsNewer("1.1.9","1.1.10"),"numeric patch comparison");
             Assert(AppIcon.Source() is BitmapSource,"embedded application icon loads");
             var black=BitmapSource.Create(20,20,96,96,PixelFormats.Bgr32,null,new byte[20*20*4],20*4);
             var overlay=new OverlaySurface(dc=>OverlaySurface.DrawBackdrop(dc,black,new Rect(0,0,20,20),new Rect(5,5,10,10))){Width=20,Height=20};

@@ -6,8 +6,7 @@
 
 ```
 Product/
-  실행.cmd, 업데이트.cmd, 업데이트-복구.cmd
-  Launcher/BareCaptureLauncher.exe
+  담백캡처.exe, 업데이트-복구.cmd
   Updater/universal-updater.exe, updater.config.json
   App/CaptureTool.exe
   App/docs/USER_GUIDE.md, UPDATES.md
@@ -24,9 +23,9 @@ appId: `io.github.suntuttle.barecapture`, repository: `suntuttle/BareCapture` (P
 
 정상 실행은 `universal-updater.exe run --config <설정>`이며 네트워크 없이 공통 설치 잠금을 보유한 채 앱 종료까지 기다립니다. 새 CaptureTool.exe의 직접 실행은 외부 런처로 연결합니다. 관리 인자는 공식 업데이터 경로의 부모 프로세스일 때만 허용합니다. 같은 사용자 권한의 악성 프로세스에 대한 별도 보안 경계를 만들지는 않습니다.
 
-업데이트 요청은 편집 저장 확인 → 외부 Launcher 시작 → 앱 정상 종료 → Launcher가 앱과 공통 업데이터 부모들의 PID/생성 시각을 확인해 종료 대기 → `check` → 사용자 동의 → `update --restart`입니다. 앱이 업데이터 종료를 기다리지 않아 교착하지 않습니다. 런처는 오류 코드를 보존합니다. 설정 파일은 Updater 기준 상대 경로이며 installDir는 `../App`, 자체 업데이터 installDir는 `.`입니다.
+실행창·편집창·트레이에서 **업데이트 확인**을 누르면 앱을 유지한 채 서명된 최신 버전을 확인합니다. 같은 버전이거나 새 버전 설치를 거절하면 그대로 작업할 수 있습니다. 설치에 동의하고 미저장 편집 처리를 마치면 앱이 종료됩니다. 런처가 기존 프로세스 종료를 기다린 뒤 공식 업데이터로 설치하고 앱을 다시 엽니다.
 
-공통 CLI는 `check`도 잠금을 사용하므로 앱이 켜진 채로 직접 check를 호출하지 않습니다. 기존에 Windows 자동 시작을 사용하던 사용자는 새 앱 실행 시 등록이 관리 런처로 갱신됩니다. 구버전 외부 설치본·사용자 임의로 이름 지은 바로가기는 자동 삭제하지 않으며 새 바로가기로 교체해야 합니다.
+공식 check는 설치 잠금을 사용하므로 임시 폴더에 별도 설정과 빈 App을 만들고 동일한 공개키로 확인한 뒤 정리합니다. 실제 업데이트에는 원래 설치 경로와 신뢰 기록을 사용합니다. v1.1.2 런처는 동의한 버전 태그로 update --restart를 실행합니다. 이전 런처는 설치 전에 최신 릴리스를 다시 확인합니다.
 
 ## 컴포넌트·데이터
 

@@ -6,7 +6,7 @@ using System.Windows;
 namespace BareCaptureLauncher;
 public static class Program
 {
-    static string Root=>Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,".."));
+    static string Root=>AppContext.BaseDirectory;
     static bool headless;
     [STAThread] public static int Main(string[] args)
     {
@@ -27,6 +27,18 @@ public static class Program
         }
         bool tray=args.Contains("--tray");
         if(!args.Contains("--update"))return (await Cli("run",tray)).Code;
+        int approved=Array.IndexOf(args,"--approved");
+        if(approved>=0 && headless && args.Contains("--wait"))
+        {
+            string tag="v"+Version.Parse(args[approved+1]);
+            var result=await Cli("update",false,true,tag);
+            if(result.Code!=0)
+            {
+                MessageBox.Show("업데이트를 완료하지 못했습니다. 기존 앱을 다시 실행합니다.\n"+result.Error,"담백캡처 업데이트");
+                await Cli("run",false);
+            }
+            return result.Code;
+        }
         var check=await Cli("check",false);
         if(check.Code!=0)
         {
@@ -42,15 +54,17 @@ public static class Program
         }
         return update.Code;
     }
-    static async Task<(int Code,string Out)> Cli(string command,bool tray,bool restart=false)
+    static async Task<(int Code,string Out,string Error)> Cli(string command,bool tray,bool restart=false,string? tag=null)
     {
         var info=new ProcessStartInfo(Path.Combine(Root,"Updater","universal-updater.exe")){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true,WorkingDirectory=Root};
         info.ArgumentList.Add(command);info.ArgumentList.Add("--config");info.ArgumentList.Add(Path.Combine(Root,"Updater","updater.config.json"));if(restart)info.ArgumentList.Add("--restart");
+        if(tag!=null){info.ArgumentList.Add("--tag");info.ArgumentList.Add(tag);}
+        info.Environment["PYINSTALLER_RESET_ENVIRONMENT"]="1";
         if(tray)info.Environment["BARECAPTURE_START_TRAY"]="1";else info.Environment.Remove("BARECAPTURE_START_TRAY");
         using var process=Process.Start(info)??throw new InvalidOperationException();
-        var stdout=process.StandardOutput.ReadToEndAsync();var stderr=process.StandardError.ReadToEndAsync();await process.WaitForExitAsync();var output=await stdout;await stderr;
+        var stdout=process.StandardOutput.ReadToEndAsync();var stderr=process.StandardError.ReadToEndAsync();await process.WaitForExitAsync();var output=await stdout;var error=(await stderr).Trim();
         if(command=="run"&&process.ExitCode!=0)Notify("앱이 이미 실행 중이거나 업데이트 작업 중입니다. 트레이를 확인하세요. 반복되면 설치 폴더를 확인해 주세요.");
-        return(process.ExitCode,output);
+        return(process.ExitCode,output,error[..Math.Min(error.Length,350)]);
     }
     static void Notify(string message){if(!headless)MessageBox.Show(message,"담백캡처",MessageBoxButton.OK,MessageBoxImage.Information);}
 }

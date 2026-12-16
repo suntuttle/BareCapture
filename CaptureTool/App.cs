@@ -25,6 +25,15 @@ public static class Program
         {
             // Isolated test mode: no screen, tray, hotkeys, clipboard or real settings access.
             File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"probe.ready"),Ui.Version);
+            if(args.Contains("--probe-check"))
+            {
+                try
+                {
+                    var latest=UpdateIntegration.CheckAsync().GetAwaiter().GetResult();
+                    File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"check.ready"),latest);
+                }
+                catch(Exception ex){File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"check.ready"),ex.Message);}
+            }
             int seconds=int.TryParse(Environment.GetEnvironmentVariable("BARECAPTURE_PROBE_SECONDS"),out var duration)?Math.Clamp(duration,1,90):6;
             Thread.Sleep(seconds*1000);return;
         }
@@ -142,12 +151,35 @@ public sealed class AppController : IDisposable
     void OpenRecent(){if(capturing||exiting)return;if(History.Items.Count==0){MessageBox.Show("아직 캡처한 이미지가 없습니다.");return;}Safe(()=>OpenImage(Output.Load(History.Items[0].Path)));}
     public void ShowSettings()=>Safe(()=>{if(capturing||exiting)return;if(settingsWindow!=null){settingsWindow.Activate();return;}settingsWindow=new SettingsWindow(this);var owner=Editors.FirstOrDefault(e=>e.IsVisible) as Window ?? (launcher.IsVisible?launcher:null);if(owner!=null){settingsWindow.Owner=owner;settingsWindow.WindowStartupLocation=WindowStartupLocation.CenterOwner;}try{settingsWindow.ShowDialog();}finally{settingsWindow=null;}});
     void Exit(){foreach(var editor in Editors)if(!editor.ConfirmDiscard())return;exiting=true;session?.Finish(true);Application.Current.Shutdown();}
-    public void RequestUpdate()=>Safe(()=>
+    bool checkingUpdate;
+    public async void RequestUpdate()
     {
-        if(capturing||exiting||settingsWindow!=null)return;
-        if(MessageBox.Show("업데이트 확인을 위해 담백캡처를 종료합니다. 계속할까요?","담백캡처 업데이트",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;
-        foreach(var editor in Editors)if(!editor.ConfirmDiscard())return;
-        UpdateIntegration.BeginUpdate();exiting=true;Application.Current.Shutdown();
-    });
+        if(checkingUpdate||capturing||exiting||settingsWindow!=null)return;
+        checkingUpdate=true;
+        const string title="담백캡처 업데이트";
+        try
+        {
+            var version=await UpdateIntegration.CheckAsync();
+            if(exiting||capturing)return;
+            if(!UpdateIntegration.IsNewer(Ui.Version,version))
+            {
+                MessageBox.Show($"최신 버전입니다. (v{Ui.Version})",title,MessageBoxButton.OK,MessageBoxImage.Information);
+                return;
+            }
+            if(MessageBox.Show($"새 업데이트를 발견했습니다.\n현재 v{Ui.Version} → 최신 v{version}\n\n업데이트를 진행하시겠습니까?\n설치 후 담백캡처가 자동으로 다시 실행됩니다.",title,
+                MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+            if(capturing||exiting||settingsWindow!=null)return;
+            foreach(var editor in Editors)if(!editor.ConfirmDiscard())return;
+            UpdateIntegration.BeginUpdate(version);
+            exiting=true;
+            Application.Current.Shutdown();
+        }
+        catch(Exception ex)
+        {
+            Program.Log(ex);
+            if(!exiting)MessageBox.Show($"업데이트를 진행할 수 없습니다.\n{ex.Message}\n\n담백캡처는 그대로 실행됩니다.",title,MessageBoxButton.OK,MessageBoxImage.Warning);
+        }
+        finally{checkingUpdate=false;}
+    }
     public void Dispose(){hotkeys.Dispose();tray.Visible=false;tray.Icon?.Dispose();tray.ContextMenuStrip?.Dispose();tray.Dispose();try{Settings.Save();if(Settings.ClearHistoryOnExit)History.Clear();}catch(Exception ex){Program.Log(ex);}}
 }

@@ -1,4 +1,4 @@
-param([switch]$Sign)
+﻿param([switch]$Sign)
 $ErrorActionPreference='Stop'
 $projectRoot=Split-Path $PSScriptRoot -Parent
 Set-Location -LiteralPath $projectRoot
@@ -15,8 +15,8 @@ python tools/fetch_updater.py
 if($LASTEXITCODE -ne 0){throw 'Official updater verification failed'}
 $package=Join-Path $projectRoot "dist/BareCapture-$($metadata.version)/Product"
 if(Test-Path -LiteralPath "$package/App/.updater"){throw 'This output folder has been used as an installation. Do not package live runtime state; use a new release version or a clean build checkout.'}
-New-Item -ItemType Directory -Force "$package/App","$package/Updater","$package/Launcher",staging/app,staging/docs/docs,release-assets | Out-Null
-foreach($target in @(@('CaptureTool/CaptureTool.csproj',"$package/App"),@('Launcher/Launcher.csproj',"$package/Launcher"))){
+New-Item -ItemType Directory -Force "$package/App","$package/Updater",staging/app,staging/docs/docs,release-assets | Out-Null
+foreach($target in @(@('CaptureTool/CaptureTool.csproj',"$package/App"),@('Launcher/Launcher.csproj',$package))){
     & $sdk publish $target[0] -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None --configfile NuGet.Release.Config -o $target[1]
     if($LASTEXITCODE -ne 0){throw 'Publish failed'}
 }
@@ -27,7 +27,7 @@ Copy-Item -LiteralPath vendor/UniversalUpdater/universal-updater.exe -Destinatio
 Copy-Item -LiteralPath packaging/updater.config.json -Destination "$package/Updater/updater.config.json"
 Copy-Item -LiteralPath vendor/UniversalUpdater/LICENSE -Destination "$package/Updater/LICENSE.txt"
 Copy-Item -LiteralPath vendor/updater-version.json -Destination "$package/Updater/updater-version.json"
-Copy-Item -LiteralPath packaging/실행.cmd,packaging/업데이트.cmd,packaging/업데이트-복구.cmd,packaging/업데이터-업데이트.cmd,packaging/Install-Shortcuts.ps1 -Destination $package
+Copy-Item -LiteralPath packaging/업데이트-복구.cmd,packaging/업데이터-업데이트.cmd,packaging/Install-Shortcuts.ps1 -Destination $package
 Copy-Item -LiteralPath "$package/App/CaptureTool.exe" -Destination staging/app/CaptureTool.exe
 Copy-Item -LiteralPath docs/USER_GUIDE.md -Destination staging/docs/docs/USER_GUIDE.md
 Copy-Item -LiteralPath docs/UPDATES.md -Destination staging/docs/docs/UPDATES.md
